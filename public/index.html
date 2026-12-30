@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Privateer 2027 · A New Year’s Wish from Harsh Popat</title>
+    <meta
+      name="description"
+      content="Open a New Year’s wish for the Privateer open source community from Harsh Popat."
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">
+          <svg viewBox="0 0 32 32">
+            <circle cx="16" cy="6" r="3" />
+            <path
+              d="M16 9v19M9 12h14M4 19q1 7 12 10 11-3 12-10M2 23l2-5 5 3m14 0 5-3 2 5"
+            /></svg
+          >Privateer
+        </div>
+        <nav>
+          <button id="share" aria-label="Share greeting" title="Share greeting">
+            <svg viewBox="0 0 24 24">
+              <circle cx="5" cy="12" r="3" />
+              <circle cx="18" cy="5" r="3" />
+              <circle cx="18" cy="19" r="3" />
+              <path d="m8 11 7-4M8 13l7 4" />
+            </svg></button
+          ><button id="motion"></button>
+        </nav>
+      </header>
+      <section aria-live="polite">
+        <p class="kicker" id="label">To the Privateer community</p>
+        <div class="year">2027</div>
+        <h1 id="title">A New Year’s Wish</h1>
+        <p class="by" id="from" hidden>With gratitude, Harsh Popat</p>
+        <button class="action" id="openWish">
+          <svg viewBox="0 0 24 24">
+            <rect x="2" y="5" width="20" height="15" rx="2" />
+            <path d="m3 6 9 7 9-7" /></svg
+          ><span>Open your wish</span>
+        </button>
+        <div id="extras" hidden>
+          <button class="again" id="replay">Celebrate again</button>
+        </div>
+      </section>
+      <footer id="hint" aria-live="polite">
+        Tap anywhere to launch fireworks
+      </footer>
+      <canvas id="sky" aria-hidden="true"></canvas>
+    </main>
+    <dialog id="letter">
+      <button class="x" aria-label="Close">×</button>
+      <h2>Dear Privateer crew,</h2>
+      <p>
+        One of my favourite moments this year started with a build that finished
+        when it shouldn’t have. Someone else tried it, added a failing test, and
+        still got a binary. That second pair of eyes made all the difference.
+      </p>
+      <p>
+        That’s what I love about working on Privateer. Anyone can look inside a
+        security check, question what it measures, and help make the result
+        clearer for the next person.
+      </p>
+      <p>
+        To everyone who tried a command on Windows, reviewed a patch, or
+        answered a beginner’s question, thank you. I hope 2027 brings you the
+        joy of seeing someone build on something you started.
+      </p>
+      <p class="by">Harsh Popat</p>
+      <p>
+        <a
+          href="https://github.com/privateerproj/pvtr/issues/566"
+          target="_blank"
+          rel="noopener"
+          >The build story</a
+        >
+        ·
+        <a
+          href="https://github.com/privateerproj/pvtr"
+          target="_blank"
+          rel="noopener"
+          >Explore Privateer</a
+        >
+      </p>
+      <button class="action" id="send">Release a wishing lantern</button>
+    </dialog>
+    <dialog id="sharing">
+      <button class="x" aria-label="Close">×</button>
+      <h2>Share the wish</h2>
+      <p>
+        Copy the link to send this New Year’s wish to the Privateer community.
+      </p>
+      <input aria-label="Greeting URL" readonly /><button
+        class="action"
+        id="copy"
+      >
+        Copy link
+      </button>
+    </dialog>
+    <script src="celebrate.js"></script>
+  </body>
+</html>
