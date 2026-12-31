@@ -1,207 +1,336 @@
-const $ = (id) => document.getElementById(id),
-  canvas = $("sky"),
-  ctx = canvas.getContext("2d"),
+const $ = (id) => document.getElementById(id);
+const steps = [
+  [
+    "The rule",
+    "What are we checking?",
+    "For this example, the project needs a README.md file at its root. The rule only asks whether the file exists. It says nothing about how helpful the instructions are.",
+  ],
+  [
+    "Passed",
+    "The file is there.",
+    "The plugin finds README.md and confirms it is a regular file. That satisfies the requirement, even if the file is empty.",
+  ],
+  [
+    "Failed",
+    "The file is missing.",
+    "The plugin can list the project folder and confirms there is no README.md. Create the file and rerun the check.",
+  ],
+  [
+    "Needs review",
+    "The folder is off limits.",
+    "The plugin lacks permission to inspect the folder. It records Needs Review in this example. Someone with access can check whether the file exists.",
+  ],
+  [
+    "Run again",
+    "What changed?",
+    "With permission restored, the plugin finds README.md. The result changes to Passed even though nobody edited the project. What changed was the evidence available to the check.",
+  ],
+];
+let seen = new Set();
+steps.forEach(([label, title, desc], i) => {
+  let b = document.createElement("button");
+  b.textContent = label;
+  $("tabs").append(b);
+  b.onclick = () => {
+    for (let el of $("tabs").children)
+      el.setAttribute("aria-pressed", el === b);
+    $("story").innerHTML = "<h3>" + title + "</h3><p>" + desc + "</p>";
+    if (seen.size === steps.length - 1 && !seen.has(i)) celebrate();
+    seen.add(i);
+  };
+});
+const notes = [
+  [
+    "Dear maintainers,",
+    "Thanks for asking how a fix behaves on another machine. I now think about the person copying a command into PowerShell as well as the person running it in Bash.",
+  ],
+  [
+    "Dear reviewers,",
+    "When you point out where an example could mislead someone and explain why, I learn something I can take into my next PR.",
+  ],
+  [
+    "Dear writers,",
+    "A working example can save a newcomer an entire evening. Thank you for testing the commands and explaining what the output means.",
+  ],
+  [
+    "Dear newcomers,",
+    "That first question you almost didn’t post might be the one that makes a tutorial clearer for everyone. I hope you ask it.",
+  ],
+  [
+    "Dear contributors,",
+    "Every test case, bug report and small fix gives the next person a better place to start. I’m glad we get to build this together.",
+  ],
+];
+let n = 0;
+function showNote() {
+  let [a, b] = notes[n];
+  $("letter").innerHTML = "<h3>" + a + "</h3><p>" + b + "</p>";
+}
+showNote();
+$("next").onclick = () => {
+  n = (n + 1) % notes.length;
+  showNote();
+};
+let stopped = matchMedia("(prefers-reduced-motion: reduce)").matches,
+  ctx,
+  enabled = true;
+const sky = $("sky"),
+  c = sky.getContext("2d"),
   rand = Math.random;
 let w,
   h,
-  paused = matchMedia("(prefers-reduced-motion: reduce)").matches,
-  open = false,
-  t = 0,
-  last = 0,
-  next = 130,
+  stars = [],
   particles = [],
-  lanterns = [];
-const colors = ["#ffd57a", "#ff9681", "#61efe8", "#ffedba", "#bbacff"];
-const stars = Array.from({ length: 120 }, () => [rand(), rand(), rand() * 7]);
-function resize() {
-  w = canvas.clientWidth;
-  h = canvas.clientHeight;
-  const scale = Math.min(2, devicePixelRatio);
-  canvas.width = w * scale;
-  canvas.height = h * scale;
-  ctx.scale(scale, scale);
+  last = 0;
+function size() {
+  w = sky.width = innerWidth;
+  h = sky.height = innerHeight;
+  stars = Array.from({ length: Math.min(160, w / 6) }, () => [
+    rand() * w,
+    rand() * h,
+    rand() * 6,
+    rand() * 1.6 + 0.3,
+  ]);
 }
-resize();
-window.addEventListener("resize", resize);
-function burst(x, y, size = 1) {
-  if (paused) return;
-  const color = colors[Math.floor(rand() * colors.length)];
-  for (let i = 0; i < 80; i++) {
-    let angle = rand() * 6.283,
-      v = (i < 55 ? 2.6 + rand() * 0.5 : rand() * 2.5) * size;
+size();
+addEventListener("resize", size);
+function burst(x, y, count = 45) {
+  if (stopped) return;
+  let color = ["#ffcc70", "#ffe7bb", "#78edf2", "#fff4e1"][
+    Math.floor(rand() * 4)
+  ];
+  for (let i = 0; i < count; i++) {
+    let a = rand() * 6.283,
+      v = rand() * Math.sqrt(count) * 0.55 + 0.35;
     particles.push({
       x,
       y,
-      dx: v * Math.cos(angle),
-      dy: v * Math.sin(angle),
-      life: 42 + rand() * 35,
-      color: i % 5 ? color : "#fff8d1",
+      vx: Math.cos(a) * v,
+      vy: Math.sin(a) * v,
+      life: 1,
+      color,
     });
   }
-  particles = particles.slice(-1100);
+  particles = particles.slice(-850);
 }
-function frame(now) {
-  if (paused) return;
-  let tick = Math.min(2, (now - last) / 16.67);
-  last = now;
-  t += tick;
-  ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = "#ffefb5";
-  for (let [x, y, s] of stars) {
-    ctx.globalAlpha = 0.4 + 0.35 * Math.sin(s + t * 0.044);
-    ctx.beginPath();
-    ctx.arc(
-      x * w,
-      ((y - t * 0.00009 + 10000) % 1) * h * 0.75,
-      0.3 + s * 0.16,
-      0,
-      6.29,
-    );
-    ctx.fill();
+let lanterns = [];
+function paint(t) {
+  if (stopped) return;
+  c.clearRect(0, 0, w, h);
+  c.fillStyle = "#fff4cd";
+  for (let s of stars) {
+    c.globalAlpha = 0.48 + 0.38 * Math.sin(t * 0.0018 + s[2]);
+    s[1] -= 0.12 * s[3];
+    if (s[1] < 0) s[1] = h;
+    c.beginPath();
+    c.arc(s[0], s[1], s[3], 0, 7);
+    c.fill();
   }
-  for (let i = 0; i < 48; i++) {
-    let x = stars[i][0],
-      y = stars[i][1];
-    ctx.globalAlpha = 0.45 * Math.max(0, Math.sin(t * 0.05 + x * 44));
-    ctx.fillRect(
-      w * x + Math.sin(t * 0.022 + i) * 9,
-      h * (1 - (w > h ? 0.18 : 0.084) * y),
-      4 + y * 12,
-      1.3,
-    );
+  if (t - last > 4200 && scrollY < h * 0.6 && !$("wish").open) {
+    burst((rand() < 0.5 ? 0.12 : 0.88) * w, (0.13 + rand() * 0.26) * h, 88);
+    last = t;
   }
-  if (t > next) {
-    next = t + (open ? 82 : 190) + rand() * 65;
-    burst(
-      (rand() > 0.5 ? 0.8 : 0.06) * w + rand() * 0.13 * w,
-      h * (0.12 + rand() * 0.24),
-      Math.min(1.5, w / 800 + 0.24),
-    );
-  }
-  ctx.lineWidth = 1.6;
   for (let p of particles) {
-    ctx.globalAlpha = Math.min(1, p.life / 40) * 0.94;
-    ctx.strokeStyle = p.color;
-    ctx.beginPath();
-    ctx.moveTo(p.x, p.y);
-    p.x += p.dx * tick;
-    p.y += p.dy * tick;
-    p.dx *= 0.982 ** tick;
-    p.dy = p.dy * 0.982 ** tick + 0.024 * tick;
-    p.life -= tick;
-    ctx.lineTo(p.x + p.dx * 1.7, p.y + p.dy * 1.7);
-    ctx.stroke();
+    c.globalAlpha = p.life;
+    c.strokeStyle = p.color;
+    c.lineWidth = 1.8;
+    c.beginPath();
+    c.moveTo(p.x, p.y);
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vx *= 0.976;
+    p.vy = p.vy * 0.976 + 0.038;
+    c.lineTo(p.x + p.vx, p.y + p.vy);
+    c.stroke();
+    p.life -= 0.014;
   }
   particles = particles.filter((p) => p.life > 0);
-  ctx.globalAlpha = 1;
+  c.globalAlpha = 1;
   for (let l of lanterns) {
-    l.y -= tick * l.v;
-    ctx.save();
-    ctx.translate(l.x + Math.sin(t * 0.024 + l.v) * 18, l.y);
-    ctx.scale(l.v, l.v);
-    ctx.shadowBlur = 21;
-    ctx.shadowColor = "#ffa51a";
-    let light = ctx.createLinearGradient(0, -17, 0, 12);
+    l.y -= l.v;
+    c.save();
+    c.translate(l.x + Math.sin(t * 0.0015 + l.v) * 18, l.y);
+    c.scale(l.v, l.v);
+    c.shadowBlur = 21;
+    c.shadowColor = "#ffa51a";
+    let light = c.createLinearGradient(0, -17, 0, 12);
     light.addColorStop(0, "#fa6e30");
     light.addColorStop(1, "#fff6a1");
-    ctx.fillStyle = light;
-    ctx.beginPath();
-    ctx.moveTo(-8, 10);
-    ctx.quadraticCurveTo(-20, -22, 0, -18);
-    ctx.quadraticCurveTo(20, -22, 8, 10);
-    ctx.fill();
-    ctx.fillStyle = "#9e5027";
-    ctx.fillRect(-8, 10, 16, 2);
-    ctx.restore();
+    c.fillStyle = light;
+    c.beginPath();
+    c.moveTo(-8, 10);
+    c.quadraticCurveTo(-20, -22, 0, -18);
+    c.quadraticCurveTo(20, -22, 8, 10);
+    c.fill();
+    c.fillStyle = "#9e5027";
+    c.fillRect(-8, 10, 16, 2);
+    c.restore();
   }
   lanterns = lanterns.filter((l) => l.y > -40);
-  requestAnimationFrame(frame);
+  requestAnimationFrame(paint);
 }
-function status() {
-  const b = $("motion");
-  b.title = paused ? "Play animations" : "Pause animations";
-  b.setAttribute("aria-label", b.title);
-  b.innerHTML =
-    '<svg viewBox="0 0 24 24">' +
-    (paused
-      ? '<path d="M7 4v16l12-8Z"/>'
-      : '<path stroke-width="3" d="M8 5v14M16 5v14"/>') +
-    "</svg>";
-  document.body.classList.toggle("paused", paused);
-  $("hint").textContent = paused
-    ? "Animations paused"
-    : "Tap anywhere to launch fireworks";
-  if (!paused) requestAnimationFrame(frame);
-  else ctx.clearRect(0, 0, w, h);
+function motion() {
+  document.body.classList.toggle("paused", stopped);
+  $("motion").innerHTML =
+    '<svg viewBox="0 0 24 24" style="fill:currentColor"><path d="' +
+    (stopped ? "M7 4L20 12L7 20Z" : "M6 5H9V19H6ZM15 5H18V19H15Z") +
+    '"/></svg>';
+  $("motion").setAttribute(
+    "aria-label",
+    stopped ? "Play animations" : "Pause animations",
+  );
+  if (stopped) c.clearRect(0, 0, w, h);
 }
-status();
+motion();
+if (!stopped) requestAnimationFrame(paint);
 $("motion").onclick = () => {
-  paused = !paused;
-  status();
+  stopped = !stopped;
+  motion();
+  if (!stopped) requestAnimationFrame(paint);
 };
-document.querySelector("main").onclick = (e) => {
-  if (!e.target.closest("nav")) burst(e.clientX, e.clientY, 0.7);
+async function chime() {
+  if (!enabled) return;
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) return;
+
+  // Browsers may suspend audio until a real user interaction.
+  try {
+    ctx ??= new Audio();
+    if (ctx.state !== "running") await ctx.resume();
+    if (!enabled || ctx.state !== "running") return;
+
+    let o = ctx.createOscillator(),
+      g = ctx.createGain(),
+      now = ctx.currentTime;
+    o.frequency.value = 850 + rand() * 350;
+    g.gain.setValueAtTime(0.055, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.75);
+    o.connect(g).connect(ctx.destination);
+    o.start();
+    o.stop(now + 0.8);
+  } catch {
+    // Audio is optional; a blocked context must not interrupt the celebration.
+  }
+}
+$("sound").onclick = () => {
+  enabled = !enabled;
+  $("waves").setAttribute(
+    "d",
+    enabled ? "M16 8Q20 12 16 16M19 5Q26 12 19 19" : "M16 10L21 15M21 10L16 15",
+  );
+  $("sound").setAttribute(
+    "aria-label",
+    enabled ? "Mute sounds" : "Enable celebration sounds",
+  );
 };
-function show() {
-  if (!paused)
-    document.querySelector("section").animate(
-      [
-        { opacity: 0, transform: "translateY(24px)" },
-        { opacity: 1, transform: "none" },
-      ],
-      { duration: 700 },
-    );
-  for (let i = 0; i < 8; i++)
+document.addEventListener("click", (e) => {
+  if (e.detail) burst(e.clientX, e.clientY);
+  if (e.isTrusted) chime();
+});
+function celebrate() {
+  for (let i = 0; i < 9; i++)
     setTimeout(
       () =>
         burst(
-          (i % 2 ? 0.77 : 0.07) * w + rand() * 0.16 * w,
-          (0.14 + rand() * 0.45) * h,
-          1.6,
+          w * (i % 2 ? 0.83 : 0.17) + rand() * 60 - 30,
+          h * (0.15 + rand() * 0.65),
+          125,
         ),
-      i * 215,
+      i * 205,
     );
-  if (paused) $("hint").textContent = "Happy New Year from Harsh Popat!";
 }
-$("openWish").onclick = () => {
-  if (open) {
-    $("letter").showModal();
+$("tabs").firstChild.click();
+const d = $("wish"),
+  bg = new Image();
+bg.src = "harbor.webp";
+function openCard(name) {
+  $("greeting").textContent = "Happy New Year, " + (name || "Privateer") + "!";
+  $("message").textContent = name
+    ? "Thank you for making my year a little brighter. I hope 2027 brings you good friends, time for your ideas and plenty of reasons to celebrate."
+    : "To everyone who answered a question, reviewed a change or shared a first contribution, thank you for making me feel welcome. May we give the next newcomer that same feeling in 2027.";
+  $("from").textContent = name
+    ? "With gratitude from a fellow contributor"
+    : "With gratitude, Harsh Popat";
+  $("status").textContent = "";
+  $("lantern").hidden = stopped;
+  d.showModal();
+  celebrate();
+}
+$("replay").onclick = $("openWish").onclick = () => openCard("");
+$("closeWish").onclick = () => d.close();
+$("personal").onsubmit = (e) => {
+  e.preventDefault();
+  const input = e.target.querySelector("input");
+  if (input.value.trim()) openCard(input.value.trim());
+  else {
+    input.value = "";
+    input.reportValidity();
+  }
+};
+$("download").onclick = async () => {
+  try {
+    await bg.decode();
+  } catch {
+    $("status").textContent =
+      "The artwork could not load. Please refresh and try again.";
     return;
   }
-  open = true;
-  $("title").textContent = "Happy New Year!";
-  $("label").textContent = "To the Privateer community";
-  $("from").hidden = $("extras").hidden = false;
-  $("openWish").querySelector("span").textContent = "Read my letter";
-  show();
-};
-$("replay").onclick = show;
-document
-  .querySelectorAll(".x")
-  .forEach((b) => (b.onclick = () => b.parentNode.close()));
-$("send").onclick = () => {
-  $("letter").close();
-  $("hint").textContent = "Here’s to a bright 2027, Privateer crew!";
-  if (!paused)
-    for (let i = 0; i < 13; i++)
-      lanterns.push({
-        x: rand() * w,
-        y: h + rand() * 180,
-        v: 0.7 + rand() * 0.85,
-      });
-};
-const input = document.querySelector("input");
-$("share").onclick = () => {
-  input.value = location.href;
-  $("copy").textContent = "Copy link";
-  $("sharing").showModal();
-};
-$("copy").onclick = async () => {
-  try {
-    await navigator.clipboard.writeText(input.value);
-    $("copy").textContent = "Copied!";
-  } catch {
-    input.select();
-    $("copy").textContent = "Select and copy the link above";
+  let a = document.createElement("canvas");
+  a.width = 1600;
+  a.height = 900;
+  let g = a.getContext("2d");
+  g.drawImage(bg, 0, 0, 1600, 900);
+  g.fillStyle = "#00163199";
+  g.fillRect(0, 0, 1600, 900);
+  g.textAlign = "center";
+  g.fillStyle = "#ffdf9c";
+  g.font = "92px Georgia";
+  g.fillText("2027", 800, 220);
+  g.font = "68px Georgia";
+  g.fillText($("greeting").textContent, 800, 327, 990);
+  g.fillStyle = "#fff";
+  g.font = "32px Georgia";
+  let y = 405,
+    l = "";
+  for (let x of $("message").textContent.split(" ")) {
+    if (g.measureText(l + x).width > 820) {
+      g.fillText(l.trim(), 800, y);
+      l = "";
+      y += 45;
+    }
+    l += x + " ";
   }
+  g.fillText(l.trim(), 800, y);
+  g.font = "italic 35px Georgia";
+  g.fillStyle = "#ffe4af";
+  g.fillText($("from").textContent, 800, y + 77);
+  let link = document.createElement("a");
+  link.href = a.toDataURL();
+  link.download = "Privateer-2027.png";
+  link.click();
+};
+$("share").onclick = async () => {
+  let text = ["greeting", "message", "from"]
+    .map((id) => $(id).textContent)
+    .join("\n\n");
+  text += "\n\n" + location.origin + location.pathname;
+  try {
+    if (navigator.share) await navigator.share({ text });
+    else {
+      await navigator.clipboard.writeText(text);
+      $("status").textContent = "Wish copied.";
+    }
+  } catch (e) {
+    if (e.name !== "AbortError")
+      $("status").textContent = "Select the greeting above to copy it.";
+  }
+};
+$("lantern").onclick = () => {
+  d.close();
+  if (stopped) return;
+  lanterns = Array.from({ length: 13 }, () => ({
+    x: rand() * w,
+    y: h + rand() * 150,
+    v: 0.7 + rand() * 0.9,
+  }));
 };
